@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>market-replay-studio</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="page-shell">
+      <section class="topbar">
+        <div class="brand-block">
+          <span class="brand-title">投资提示</span>
+          <span class="brand-subtitle">行情演示台</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="topbar-button" type="button">自选</button>
+          <button class="topbar-button" type="button">资金流向</button>
+        </div>
+      </section>
+
+      <section class="toolbar-panel">
+        <form id="stock-form" class="toolbar-form">
+          <div class="segmented market-tabs" id="viewMode">
+            <button class="segmented-button active" type="button" data-view="intraday">分时图</button>
+            <button class="segmented-button" type="button" data-view="kline">K线图</button>
+          </div>
+          <label class="toolbar-field toolbar-field-wide">
+            <span>股票</span>
+            <input
+              id="symbol"
+              name="symbol"
+              type="text"
+              placeholder="例如：AAPL、TSLA、600519、腾讯"
+              required
+            />
+          </label>
+          <label class="toolbar-field">
+            <span>交易日期</span>
+            <input id="startDate" name="startDate" type="date" required />
+          </label>
+          <div id="klineControls" class="hidden control-group toolbar-field toolbar-field-wide">
+            <label>
+              <span>K 线区间</span>
+              <select id="klineRange">
+                <option value="10">近 10 天</option>
+                <option value="30">近 30 天</option>
+                <option value="60">近 60 天</option>
+                <option value="120">近 120 天</option>
+                <option value="custom">自定义</option>
+              </select>
+            </label>
+            <div id="customRangeFields" class="custom-range hidden">
+              <label>
+                <span>开始日期</span>
+                <input id="customStartDate" type="date" />
+              </label>
+              <label>
+                <span>结束日期</span>
+                <input id="customEndDate" type="date" />
+              </label>
+            </div>
+          </div>
+          <label class="toolbar-field">
+            <span>视频时长</span>
+            <select id="videoDuration">
+              <option value="5">5 秒</option>
+              <option value="10">10 秒</option>
+              <option value="15">15 秒</option>
+              <option value="20">20 秒</option>
+              <option value="30" selected>30 秒</option>
+            </select>
+          </label>
+          <button type="submit" id="submitButton">生成走势图</button>
+        </form>
+
+        <section class="quick-links">
+          <button class="preset" data-symbol="AAPL">Apple</button>
+          <button class="preset" data-symbol="NVDA">NVIDIA</button>
+          <button class="preset" data-symbol="TSLA">Tesla</button>
+          <button class="preset" data-symbol="腾讯">腾讯</button>
+          <button class="preset" data-symbol="600519">贵州茅台</button>
+        </section>
+
+        <p class="form-hint helper-line">
+          示例代码：`AAPL`、`NVDA`、`0700.HK`、`600519`、`600519.SH`、`SH600519`。分时图通常仅支持最近几个交易日；K 线支持更长区间。
+        </p>
+      </section>
+
+      <section id="status" class="status" aria-live="polite">
+        先选择股票和日期，再点击生成。
+      </section>
+
+      <section id="dashboard" class="dashboard hidden">
+        <div class="quote-layout">
+          <div class="main-panel">
+            <div class="summary-grid">
+              <article class="metric-card">
+                <span>股票代码</span>
+                <strong id="metricSymbol">-</strong>
+              </article>
+              <article class="metric-card">
+                <span id="metricCloseLabel">最新价格</span>
+                <strong id="metricClose">-</strong>
+              </article>
+              <article class="metric-card">
+                <span id="metricChangeLabel">日内涨跌</span>
+                <strong id="metricChange">-</strong>
+              </article>
+              <article class="metric-card" id="metricDaysCard">
+                <span id="metricDaysLabel">K 线数量</span>
+                <strong id="metricDays">-</strong>
+              </article>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-head">
+                <div>
+                  <h2 id="chartTitle">当天分时走势图</h2>
+                  <p id="chartRange">-</p>
+                </div>
+                <div class="chart-actions">
+                  <div class="legend">
+                    <span class="legend-dot"></span>
+                    <span id="legendLabel">价格线</span>
+                  </div>
+                  <button id="exportVideoButton" class="secondary-button" type="button" disabled>导出 MP4 视频</button>
+                </div>
+              </div>
+
+              <div class="chart-area">
+                <canvas id="chartCanvas" width="960" height="560"></canvas>
+                <div id="chartTooltip" class="tooltip hidden"></div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="side-panel">
+            <div class="board-card">
+              <div class="board-tabs">
+                <button class="board-tab active" type="button" data-side-tab="book">盘口快照</button>
+                <button class="board-tab" type="button" data-side-tab="trades">成交明细</button>
+              </div>
+              <div id="boardBook" class="board-content">
+                <div class="board-metrics">
+                  <div class="board-row">
+                    <span>最新价</span>
+                    <strong id="sideLastPrice">-</strong>
+                  </div>
+                  <div class="board-row">
+                    <span>涨跌幅</span>
+                    <strong id="sideChangePercent">-</strong>
+                  </div>
+                  <div class="board-row">
+                    <span>区间最低</span>
+                    <strong id="sideLowPrice">-</strong>
+                  </div>
+                  <div class="board-row">
+                    <span>区间最高</span>
+                    <strong id="sideHighPrice">-</strong>
+                  </div>
+                  <div class="board-row">
+                    <span id="sideVolumeLabel">成交量</span>
+                    <strong id="sideVolume">-</strong>
+                  </div>
+                </div>
+                <div class="order-book">
+                  <div class="order-book-head">
+                    <span>档位</span>
+                    <span>价格</span>
+                    <span>数量</span>
+                  </div>
+                  <div id="orderBookRows"></div>
+                </div>
+              </div>
+
+              <div id="boardTrades" class="board-content hidden">
+                <div class="trade-list-head">
+                  <span>时间</span>
+                  <span>价格</span>
+                  <span>数量</span>
+                  <span>性质</span>
+                </div>
+                <div id="tradeRows" class="trade-list"></div>
+              </div>
+            </div>
+
+            <div class="table-card side-table-card">
+              <div class="table-head">
+                <h3 id="tableTitle">全部分钟点</h3>
+                <button id="refreshDataButton" class="topbar-button" type="button">刷新</button>
+              </div>
+              <div id="pullToRefreshHint" class="pull-refresh-hint">下拉刷新</div>
+              <div class="table-wrap" id="fullListWrap">
+                <table>
+                  <thead>
+                    <tr id="tableHeadRow"></tr>
+                  </thead>
+                  <tbody id="tableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
